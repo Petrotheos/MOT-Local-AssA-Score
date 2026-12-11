@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "MOT Local AssA Score"
+abstract: "Object-level and time-local association accuracy analysis and visualization for multi-object tracking results."
+authors:
+  - family-names: "Theodoridis"
+    given-names: "Petros"
+license: Apache-2.0
+repository-code: "https://github.com/Petrotheos/MOT-Local-AssA-Score"
+version: "0.1.0"
+date-released: "2026-12-11"
+type: software
+keywords:
+  - "multi-object tracking"
+  - "MOT"
+  - "association accuracy"
+  - "HOTA"
+  - "computer vision"
+  - "tracking evaluation"
+references:
+  - type: thesis
+    title: "Παρακολούθηση στόχων σε βίντεο (Object Tracking)"
+    authors:
+      - family-names: "Theodoridis"
+        given-names: "Petros"
+    year: 2026
+    institution:
+      name: "University of Thessaly"
+    url: "http://hdl.handle.net/11615/89861"
