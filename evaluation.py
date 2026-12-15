@@ -146,7 +146,7 @@ def match_assa_score(current_history: typing.Iterable[tracking_matches.trackID_s
 score_by_reference: typing.TypeAlias = dict[dataset.tracking_entry.entry_reference, float]
 
 
-def evaluate_local_assa(matches: tracking_matches, tracks_by_frame: tuple[typing.Mapping[int, set[int]], typing.Mapping[int, set[int]]], annotated_frames: set[int], history_size: int):
+def evaluate_local_assa_threshold(matches: tracking_matches, tracks_by_frame: tuple[typing.Mapping[int, set[int]], typing.Mapping[int, set[int]]], annotated_frames: set[int], history_size: int):
     """Evaluate local association accuracy for each object in each frame, based on the provided matches and tracks.
 
     Parameters
@@ -176,7 +176,7 @@ def evaluate_local_assa(matches: tracking_matches, tracks_by_frame: tuple[typing
     return scores
 
 
-def evaluate_local_assa_thresholds(results0: dataset.tracking_results, results1: dataset.tracking_results, annotated_frames: set[int], history_size: int):
+def evaluate_local_assa(results0: dataset.tracking_results, results1: dataset.tracking_results, annotated_frames: set[int], history_size: int):
     """Evaluates local association accuracy across multiple IoU thresholds and computes the mean score for each object.
 
     Returns
@@ -193,7 +193,7 @@ def evaluate_local_assa_thresholds(results0: dataset.tracking_results, results1:
         matches = tracking_matches()
         matches.match_results(results0, results1, annotated_frames, threshold)
 
-        for side, side_scores in enumerate(evaluate_local_assa(matches, tracks, annotated_frames, history_size)):
+        for side, side_scores in enumerate(evaluate_local_assa_threshold(matches, tracks, annotated_frames, history_size)):
             for ref, score in side_scores.items():
                 scores[side][ref] += score
 

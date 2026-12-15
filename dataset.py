@@ -17,7 +17,7 @@ import cv2
 class sequence_map:
     """List of sequences names inside a dataset split."""
 
-    seqs: list[str] = dataclasses.field(default_factory=list)
+    seqs:list[str] = dataclasses.field(default_factory=list)
 
     class parsing(enum.Enum):
         default = "seqmap.txt"
@@ -51,13 +51,13 @@ class sequence_map:
 class sequence_info:
     """Information about a single sequence in the dataset."""
 
-    name: str = ""
-    imgs_folder: str = ""
-    imgs_ext: str = ""
-    frames_cnt: int = 0
-    fps: float = 0
-    width: int = 0
-    height: int = 0
+    name:str = ""
+    imgs_folder:str = ""
+    imgs_ext:str = ""
+    frames_cnt:int = 0
+    fps:float = 0.0
+    width:int = 0
+    height:int = 0
 
     class parsing(enum.Enum):
         default = "seqinfo.ini"
@@ -109,7 +109,7 @@ class sequence_info:
         return False
 
 
-def sequence_vid_cap_format(sample_filepath: pathlib.Path):
+def video_capture_format(sample_filepath: pathlib.Path):
     """Returns a format string for video capture based on the sample file path."""
 
     name = sample_filepath.stem
@@ -125,10 +125,87 @@ def sequence_vid_cap_format(sample_filepath: pathlib.Path):
 
 
 @dataclasses.dataclass
+class sequence_reader:
+    capture:cv2.VideoCapture | None=None
+    seq_info:sequence_info=dataclasses.field(default_factory=sequence_info)
+
+    def __init__(self, file_or_folder_path: pathlib.Path):
+        formatted = video_capture_format(next(file_or_folder_path.iterdir())) if file_or_folder_path.is_dir() else file_or_folder_path
+        self.capture = cv2.VideoCapture(formatted)
+        
+        if self.capture.isOpened():
+            self.capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            self.seq_info = sequence_info()
+            self.seq_info.name = file_or_folder_path.name
+            self.seq_info.imgs_folder = file_or_folder_path.parent.name
+            self.seq_info.imgs_ext = formatted.suffix
+            self.seq_info.frames_cnt = int(self.capture.get(cv2.CAP_PROP_FRAME_COUNT))
+            self.seq_info.fps = float(self.capture.get(cv2.CAP_PROP_FPS))
+            self.seq_info.width = int(float(self.capture.get(cv2.CAP_PROP_FRAME_WIDTH)))
+            self.seq_info.height = int(float(self.capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        else:
+            raise RuntimeError(f"Video capture failed: {file_or_folder_path}")
+
+    def read(self, frame_id=0):
+        if frame_id > 0:
+            frame_id -= 1
+
+            if frame_id != int(self.capture.get(cv2.CAP_PROP_POS_FRAMES)):
+                self.capture.set(cv2.CAP_PROP_POS_FRAMES, frame_id)
+
+        ret, frame = self.capture.read()
+        return frame if ret else None
+
+    def close(self):
+        if self.capture is not None:
+            self.capture.release()
+            self.capture = None
+
+    def __del__(self):
+        self.close()
+
+
+@dataclasses.dataclass
+class sequence_writer:
+    path_images:pathlib.Path=dataclasses.field(default_factory=pathlib.Path)
+    digits:int=dataclasses.field(default_factory=int)
+    extension:str=dataclasses.field(default_factory=str)
+    frame_id:int = dataclasses.field(default_factory=int)
+    writer:cv2.VideoWriter| None =None
+
+    def __init__(self, folder_path: pathlib.Path, seq_info: sequence_info,digits_count=6, extension=".jpg"):
+        self.path_images = folder_path /f"{seq_info.name}_images"
+        os.makedirs(self.path_images, exist_ok=True)
+
+        self.digits=digits_count
+        self.extension=extension
+        self.frame_id = 0
+
+        os.makedirs(folder_path, exist_ok=True)
+        self.writer = cv2.VideoWriter(folder_path/ f"{seq_info.name}.mp4", cv2.VideoWriter.fourcc(*"mp4v"), seq_info.fps, (seq_info.width, seq_info.height))
+
+        if not self.writer.isOpened():
+            raise RuntimeError(f"Cannot create video: {folder_path}")
+
+    def write(self, frame:cv2.typing.MatLike, image=False):
+        self.writer.write(frame)
+        self.frame_id += 1
+        return cv2.imwrite(self.path_images/ f"{self.frame_id:0{self.digits}d}{self.extension}", frame) if image else True
+
+    def close(self):
+        if self.writer is not None:
+            self.writer.release()
+            self.writer = None
+
+    def __del__(self):
+        self.close()
+
+
+@dataclasses.dataclass
 class sequence_frames:
     """Represents a sequence of frames."""
 
-    frames: list[cv2.typing.MatLike] = dataclasses.field(default_factory=list)
+    frames:list[cv2.typing.MatLike]= dataclasses.field(default_factory=list)
 
     def read(self, path: pathlib.Path):
         """
@@ -141,7 +218,7 @@ class sequence_frames:
         Loaded video information : SequenceInformation
         """
 
-        file = sequence_vid_cap_format(next(path.iterdir())) if path.is_dir() else path
+        file = video_capture_format(next(path.iterdir())) if path.is_dir() else path
         extension = file.suffix
         capture = cv2.VideoCapture(file)
         seq_info = sequence_info()
@@ -216,22 +293,22 @@ class tracking_entry:
 
     @dataclasses.dataclass(frozen=True)
     class entry_reference:
-        frameID: int = 0
-        trackID: int = 0
+        frameID:int = 0
+        trackID:int = 0
 
     @dataclasses.dataclass
     class bounding_box:
-        x: float = 0.0
-        y: float = 0.0
-        width: float = 0.0
-        height: float = 0.0
+        x:float = 0.0
+        y:float = 0.0
+        width:float = 0.0
+        height:float = 0.0
 
         def linear_interpolation(self, box: tracking_entry.bounding_box, t1: int, t2: int, t: int):
             return tracking_entry.bounding_box(linear_interpolation(self.x, box.x, t1, t2, t), linear_interpolation(self.y, box.y, t1, t2, t), linear_interpolation(self.width, box.width, t1, t2, t), linear_interpolation(self.height, box.height, t1, t2, t))
 
-    reference: entry_reference = entry_reference()
-    box: bounding_box = dataclasses.field(default_factory=bounding_box)
-    confidence: float = 0.0
+    reference:entry_reference=dataclasses.field(default_factory=entry_reference)
+    box:bounding_box = dataclasses.field(default_factory=bounding_box)
+    confidence:float = 0.0
 
     def mot_format(self, is_gt: bool):
         s: int = 1 if is_gt else -1
@@ -317,8 +394,6 @@ class tracking_results:
             results[entry.reference.trackID].entries.append(entry)
 
         return dict(results)
-
-    # Annotations sparsity handling routines, assuming gaps are missing annotated frames and not object disappearances.
 
     def correct_entries(self, annotated_frames: set[int]):
         """Returns entries that correspond to the specified valid frames. This is useful for quantitative evaluation to avoid false positives."""

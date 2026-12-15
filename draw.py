@@ -1,4 +1,5 @@
 from __future__ import annotations
+import collections
 import typing
 import numpy
 import cv2
@@ -98,7 +99,7 @@ def score_to_bgr(score: float) -> cv2.typing.Scalar:
     return (0.0, round(510.0 * score), 255.0) if score < 0.5 else (0.0, 255.0, round(510.0 * (1.0 - score)))
 
 
-def results_to_frames(results: dataset.tracking_results, frames: dataset.sequence_frames, gt_sparsity_fill: bool = False):
+def visualise_tracking_results(results: dataset.tracking_results, reader: dataset.sequence_reader, writer: dataset.sequence_writer, gt_sparsity_fill: bool = False):
     """Parameters
     -
     gt_sparsity_fill : Assumes gaps are non annotated frames, not disappearances."""
@@ -112,25 +113,33 @@ def results_to_frames(results: dataset.tracking_results, frames: dataset.sequenc
         for ref, prev_ref in previous_references.items():
             next_ref = next_references.get(ref)
             if (next_ref is not None) and (ref not in entries):
-                entries_to_draw.append(dataset.tracking_entry(ref, entries[prev_ref].box.linear_interpolation(entries[next_ref].box, prev_ref.frameID, next_ref.frameID, ref.frameID)))
+                entries_to_draw.entries.append(dataset.tracking_entry(ref, entries[prev_ref].box.linear_interpolation(entries[next_ref].box, prev_ref.frameID, next_ref.frameID, ref.frameID)))
 
-    for entry in entries_to_draw:
-        text = [str(entry.reference.trackID)]
-        draw_bounding_box(frames.frames[entry.reference.frameID - 1], entry.box, score_outline_colour, score_outline_thickness)
-        draw_bounding_box(frames.frames[entry.reference.frameID - 1], entry.box, score_to_bgr(1.0), score_thickness)
-        draw_textlines_center(frames.frames[entry.reference.frameID - 1], entry.box, text, score_text_scale, score_outline_colour, score_outline_thickness)
-        draw_textlines_center(frames.frames[entry.reference.frameID - 1], entry.box, text, score_text_scale, score_to_bgr(1.0), score_thickness)
+    entries=entries_to_draw.results_by_frame()
+    for frame_id in range(1,reader.seq_info.frames_cnt + 1):
+        frame=reader.read()
+        if frame is None:
+            raise RuntimeError(f"Read failed at frame: {frame_id}")
 
-    return frames
+        for entry in entries.get(frame_id,dataset.tracking_results()).entries:
+            text = [str(entry.reference.trackID)]
+            draw_bounding_box(frame, entry.box, score_outline_colour, score_outline_thickness)
+            draw_bounding_box(frame, entry.box, score_to_bgr(1.0), score_thickness)
+            draw_textlines_center(frame, entry.box, text, score_text_scale, score_outline_colour, score_outline_thickness)
+            draw_textlines_center(frame, entry.box, text, score_text_scale, score_to_bgr(1.0), score_thickness)
+
+        if writer.write(frame, False) is False:
+            raise RuntimeError(f"Write failed at frame: {frame_id}")
 
 
-def local_assa_evaluation_to_frames(gt_data:dataset.tracking_results,pr_data:dataset.tracking_results, frames: dataset.sequence_frames,annotated_frames: set[int], history_size:int,threshold: float):
+def evaluate_local_assa_and_visualise(gt_data:dataset.tracking_results,pr_data:dataset.tracking_results, reader: dataset.sequence_reader,
+writer: dataset.sequence_writer,annotated_frames: set[int], history_size:int,threshold: float):
     """Visualise local association accuracy for each object in each frame."""
 
     pr_data_eval = pr_data.correct_entries(annotated_frames)
     matches = evaluation.tracking_matches()
     matches.match_results(gt_data, pr_data_eval, annotated_frames, threshold)
-    scores_GT, scores_PR = evaluation.evaluate_local_assa_thresholds(gt_data, pr_data_eval, annotated_frames, gt_data.correct_metrics(annotated_frames, history_size)[0])
+    scores_GT, scores_PR = evaluation.evaluate_local_assa(gt_data, pr_data_eval, annotated_frames, gt_data.correct_metrics(annotated_frames, history_size)[0])
 
     pr_entries = pr_data.entry_by_reference()
     gt_entries = gt_data.entry_by_reference()
@@ -139,13 +148,17 @@ def local_assa_evaluation_to_frames(gt_data:dataset.tracking_results,pr_data:dat
     previous_gt_references, next_gt_references = gt_data.full_frame_mapping()
     previous_pr_references, next_pr_references = pr_data_eval.full_frame_mapping()
 
+    drawing_info: typing.TypeAlias = tuple[dataset.tracking_entry.bounding_box,typing.Iterable[str],cv2.typing.Scalar]
+    drawings_tp = collections.defaultdict[int,list[drawing_info]](list)
+    drawings_fn = collections.defaultdict[int,list[drawing_info]](list)
+    drawings_fp = collections.defaultdict[int,list[drawing_info]](list)
+
     for gt_ref in previous_gt_references:
         prev_gt_ref = previous_gt_references.get(gt_ref)
         next_gt_ref = next_gt_references.get(gt_ref)
 
         if (prev_gt_ref is not None) and (next_gt_ref is not None):
             true_positive = False
-            frame_index = frames.frames[gt_ref.frameID - 1]
             prev_gt_to_pr = matched_gt_to_pr.get(prev_gt_ref)
             next_gt_to_pr = matched_gt_to_pr.get(next_gt_ref)
 
@@ -165,6 +178,9 @@ def local_assa_evaluation_to_frames(gt_data:dataset.tracking_results,pr_data:dat
                             box = pr_entry.box
                             color = score_to_bgr(dataset.linear_interpolation(float(numpy.mean([scores_GT[prev_gt_ref], scores_PR[prev_pr_ref]])), float(numpy.mean([scores_GT[next_gt_ref], scores_PR[next_pr_ref]])), prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID))
                             text = (str(gt_ref.trackID), str(pr_ref.trackID))
+
+                            drawings_tp[gt_ref.frameID].append((box, text, color))
+
                             draw_bounding_box(frame_index, box, score_outline_colour, score_outline_thickness)
                             draw_bounding_box(frame_index, box, color, score_thickness)
                             draw_textlines_center(frame_index, box, text, score_text_scale, score_outline_colour, score_outline_thickness)
@@ -177,6 +193,16 @@ def local_assa_evaluation_to_frames(gt_data:dataset.tracking_results,pr_data:dat
                 next_entry = gt_entries[next_gt_ref]
 
                 box = prev_entry.box.linear_interpolation(next_entry.box, prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID)
+
+                color = score_to_bgr(dataset.linear_interpolation(
+                                    scores_GT[prev_gt_ref],
+                                    scores_GT[next_gt_ref],
+                                    prev_gt_ref.frameID,
+                                    next_gt_ref.frameID,
+                                    gt_ref.frameID))
+
+                drawings_fn[gt_ref.frameID].append((box, str(gt_ref.trackID), color))
+
                 text = str(gt_ref.trackID)
                 draw_text_center_cross(frame_index, box, text, score_text_scale, score_outline_colour, score_outline_thickness)
                 draw_text_center_cross(frame_index, box, text, score_text_scale, score_to_bgr(dataset.linear_interpolation(scores_GT[prev_gt_ref], scores_GT[next_gt_ref], prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID)), score_thickness)
@@ -202,10 +228,33 @@ def local_assa_evaluation_to_frames(gt_data:dataset.tracking_results,pr_data:dat
             score = 0.0
 
         if is_false_positive:
+            drawings_fp[pr_ref.frameID].append((pr_entry.box, str(pr_ref.trackID), score_to_bgr(score)))
+
             frame_index = frames.frames[pr_entry.reference.frameID - 1]
             box = pr_entry.box
             text = str(pr_ref.trackID)
             draw_text_center_X(frame_index, box, text, score_text_scale, score_outline_colour, score_outline_thickness)
             draw_text_center_X(frame_index, box, text, score_text_scale, score_to_bgr(score), score_thickness)
 
-    return frames
+    for frame_id in range(1, int(reader.seq_info.frames_cnt) + 1):
+        frame = reader.read()
+
+        if frame is None:
+            raise RuntimeError(f"Read failed frame: {frame_id}")
+
+        for box, text, color in drawings_tp.get(frame_id, ()):
+            draw_bounding_box(frame, box, score_outline_colour, score_outline_thickness)
+            draw_bounding_box(frame,box,color, score_thickness)
+            draw_textlines_center(frame,box,text,score_text_scale, score_outline_colour,score_outline_thickness)
+            draw_textlines_center(frame, box,text,score_text_scale, color, score_thickness)
+
+        for box, text, color in drawings_fn.get(frame_id, ()):
+            draw_text_center_cross( frame,box, text,score_text_scale, score_outline_colour,score_outline_thickness )
+            draw_text_center_cross(frame,box, text, score_text_scale, color,  score_thickness)
+
+        for box, text, color in drawings_fp.get(frame_id, ()):
+            draw_text_center_X( frame, box, text, score_text_scale,score_outline_colour, score_outline_thickness )
+            draw_text_center_X(frame, box, text, score_text_scale,color,score_thickness)
+
+        if writer.write(frame, False) is False:
+            raise RuntimeError(f"Failed writing frame: {frame_id}")

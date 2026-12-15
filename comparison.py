@@ -42,9 +42,9 @@ def trackers_scores_by_frame_mean(trackers_scores: typing.Collection[evaluation.
 class disagreement_entry_by_reference:
     """Represents a single entry of disagreement between trackers for a specific reference."""
 
-    reference: dataset.tracking_entry.entry_reference = dataset.tracking_entry.entry_reference()
-    scores: list[float] = dataclasses.field(default_factory=list)
-    max_difference: float = 0.0
+    reference:dataset.tracking_entry.entry_reference=dataclasses.field(default_factory=dataset.tracking_entry.entry_reference)
+    scores:list[float] = dataclasses.field(default_factory=list)
+    max_difference:float = 0.0
 
 
 def disagreement_entries_by_reference(trackers_scores_by_ref: typing.Mapping[dataset.tracking_entry.entry_reference, list[float]]):
@@ -55,9 +55,9 @@ def disagreement_entries_by_reference(trackers_scores_by_ref: typing.Mapping[dat
 class disagreement_entry_by_frame:
     """Represents a single entry of disagreement between trackers for a specific frame."""
 
-    frameID: int = 0
-    scores: list[float] = dataclasses.field(default_factory=list)
-    max_mean_difference: float = 0.0
+    frameID:int = 0
+    scores:list[float] = dataclasses.field(default_factory=list)
+    max_mean_difference:float = 0.0
 
 
 def disagreement_entries_by_frame(trackers_scores_by_frame: typing.Mapping[int, list[float]]):
@@ -88,10 +88,10 @@ def peak_intervals(values: typing.Iterable[float]):
 
 @dataclasses.dataclass
 class peak_frame_interval:
-    start: int = 0
-    end: int = 0
-    max: float = 0.0
-    mean: float = 0.0
+    start:int = 0
+    end:int = 0
+    max:float = 0.0
+    mean:float = 0.0
 
 
 def peak_frame_intervals(signal: typing.Mapping[int, float]):
@@ -156,9 +156,9 @@ def disagreement_intervals_by_frame(trackers_scores_by_frame: typing.Mapping[int
 class agreement_interval_by_reference:
     """Represents a single entry of agreement between trackers for a specific reference."""
 
-    trackID: int = 0
-    interval: peak_frame_interval = dataclasses.field(default_factory=peak_frame_interval)
-    mean_score: float = 0.0
+    trackID:int = 0
+    interval:peak_frame_interval = dataclasses.field(default_factory=peak_frame_interval)
+    mean_score:float = 0.0
 
 
 def agreement_intervals_by_reference(intervals: list[tuple[int, peak_frame_interval]], trackers_scores_by_ref: typing.Mapping[dataset.tracking_entry.entry_reference, list[float]]):
@@ -177,8 +177,8 @@ def agreement_intervals_by_reference(intervals: list[tuple[int, peak_frame_inter
 
 @dataclasses.dataclass
 class agreement_interval_by_frame:
-    interval: peak_frame_interval = dataclasses.field(default_factory=peak_frame_interval)
-    mean_score: float = 0.0
+    interval:peak_frame_interval = dataclasses.field(default_factory=peak_frame_interval)
+    mean_score:float = 0.0
 
 
 def agreement_intervals_by_frame(intervals: list[peak_frame_interval], trackers_scores_by_frame: typing.Mapping[int, list[float]]):
@@ -218,7 +218,7 @@ def agreement_to_text(sequence_folder_path: pathlib.Path, results_path: pathlib.
     for tracker in trackers:
         results = dataset.tracking_results()
         results.read_mot(results_path / tracker / (info.name + ".txt"))
-        scores = evaluation.evaluate_local_assa_thresholds(gt_data, results.correct_entries(annotated_frames), annotated_frames, valid_history_size)
+        scores = evaluation.evaluate_local_assa(gt_data, results.correct_entries(annotated_frames), annotated_frames, valid_history_size)
         trackers_scores[0].append(scores[0])
         trackers_scores[1].append(scores[1])
 
@@ -330,7 +330,7 @@ def disagreement_to_text(sequence_folder_path: pathlib.Path, results_path: pathl
     for tracker in trackers:
         results = dataset.tracking_results()
         results.read_mot(results_path / tracker / (info.name + ".txt"))
-        scores = evaluation.evaluate_local_assa_thresholds(gt_data, results.correct_entries(annotated_frames), annotated_frames, valid_history_size)
+        scores = evaluation.evaluate_local_assa(gt_data, results.correct_entries(annotated_frames), annotated_frames, valid_history_size)
         trackers_scores[0].append(scores[0])
         trackers_scores[1].append(scores[1])
 
