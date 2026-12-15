@@ -1,19 +1,26 @@
 # MOT Local AssA Score
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+> [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+This is research software accompanying a **BSc thesis** ([Direct](http://ir.lib.uth.gr/xmlui/handle/11615/89861), [Persistent](http://hdl.handle.net/11615/89861)).
 
 ***
+<a href="experiment/PersonPath22/PersonPath22-00023_2x2_x265 (H.265_AMD Q35).mp4">
+  <img src="experiment/PersonPath22/PersonPath22-00023_2x2_x265_019.jpg"
+       alt="Local AssA evaluation comparison"
+       align="right"
+       style="margin-left: 20px;"
+       width="45%">
+</a>
+
 Object-level and time-local association analysis for **multi-object tracking (MOT)**. This repository implements a local variant of association accuracy inspired by the association component of HOTA. Instead of reducing an entire sequence to one score, it assigns scores to individual ground-truth and predicted tracks at each annotated frame over a configurable history window.
-
-> **Research status:** This is research software accompanying a [BSc thesis](http://hdl.handle.net/11615/89861). The local score is intended primarily for diagnostic and qualitative analysis. It is not an official HOTA/TrackEval metric.
-
-![Local AssA evaluation example](media/personpath22-00023_246.webp)
 
 ## Repository contents
 | File | Purpose |
 |---|---|
-| `dataset.py` | converts selected MOT data to COCO-style JSON and exports annotated images/videos. reads MOTChallenge-format results and PersonPath22 annotations. handles sparse annotations. MOT/PersonPath22 I/O, sequence metadata, sparse-annotation handling, conversion and video utilities |
+| `dataset.py` | converts selected MOT data to COCO-style JSON and exports annotated images/videos. reads MOTChallenge-format results and PersonPath22 annotations. handles sparse annotations.
+Annotations sparsity handling routines, assuming gaps are missing annotated frames and not object disappearances.
+MOT/PersonPath22 I/O, sequence metadata, sparse-annotation handling, conversion and video utilities |
 | `evaluation.py` | matches ground truth and predictions with IoU and Hungarian assignment. averages local association scores over IoU thresholds `0.05, 0.10, ..., 0.95`. IoU matching and local AssA computation |
 | `draw.py` | visualizes true positives, false negatives, false positives, IDs, and score values. Color-coded visualization of tracking results and local scores |
 | `comparison.py` | finds frames, tracks, and intervals where multiple trackers agree or disagree. Multi-tracker agreement/disagreement analysis and peak-interval detection |

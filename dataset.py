@@ -276,7 +276,7 @@ class sequence_frames:
 
 
 def vids_to_2x2(ffmpeg_path: pathlib.Path, file_paths: list[pathlib.Path], output_path: pathlib.Path):
-    return subprocess.run(((ffmpeg_path / "bin/ffmpeg.exe").as_posix(), "-i", file_paths[0].as_posix(), "-i", file_paths[1].as_posix(), "-i", file_paths[2].as_posix(), "-i", file_paths[3].as_posix(), "-filter_complex", "[0:v][1:v]hstack=inputs=2[top]; [2:v][3:v]hstack=inputs=2[bottom]; [top][bottom]vstack=inputs=2", "-c:v", "libx264", "-crf", "18", "-preset" "slow", output_path.as_posix()), capture_output=True, text=True)
+    return subprocess.run(((ffmpeg_path / "bin/ffmpeg.exe").as_posix(), "-i", file_paths[0].as_posix(), "-i", file_paths[1].as_posix(), "-i", file_paths[2].as_posix(), "-i", file_paths[3].as_posix(), "-filter_complex", "[0:v][1:v]hstack=inputs=2[top]; [2:v][3:v]hstack=inputs=2[bottom]; [top][bottom]vstack=inputs=2", "-c:v", "libx265", "-crf", "18", "-preset" "slow", output_path.as_posix()), capture_output=True, text=True)
 
 
 def vid_to_x265(ffmpeg_path: pathlib.Path, file_path: pathlib.Path):

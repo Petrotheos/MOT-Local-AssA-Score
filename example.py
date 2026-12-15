@@ -60,7 +60,7 @@ if __name__ == "__main__":
     comparison.disagreement_to_text(sequence_path, results_path, trackers,gt_data.frame_IDs(), int(info.fps), 40)
     comparison.agreement_to_text(sequence_path, results_path, trackers,gt_data.frame_IDs(), int(info.fps), 40)"""
 
-    seqmap=dataset.sequence_map()
+    """seqmap=dataset.sequence_map()
     seqmap.read(sequences_path)
     seqinfo:list[dataset.sequence_info]=[]
     for seq in seqmap.seqs:
@@ -71,18 +71,15 @@ if __name__ == "__main__":
         print(tracker,end=" ... ", flush=True)
         for index,seq in enumerate(seqmap.seqs):
             info = seqinfo[index]
+            gt_data = dataset.tracking_results()
+            gt_data.read_mot(sequences_path /seq / dataset.tracking_results.parsing.default_gt_path.value)
             pr_data = dataset.tracking_results()
             pr_data.read_mot(results_path / tracker / (info.name + ".txt"))
             reader = dataset.sequence_reader(sequences_path /seq/ info.imgs_folder)
             writer = dataset.sequence_writer(results_path / tracker/"Visualisation", info,image_filename_digits_count)
-            draw.visualise_tracking_results(pr_data,reader,writer,False)
+            draw.evaluate_local_assa_and_visualise(gt_data, pr_data, reader,writer,gt_data.frame_IDs(),info.fps,visual_evaluation_threshold)
             writer.close()
             reader.close()
-        print("Completed", flush=True)
+        print("Completed", flush=True)"""
 
-        frames_seq = dataset.sequence_frames()
-        frames_seq.read(sequence_path / info.imgs_folder)
-        gt_data = dataset.tracking_results()
-        gt_data.read_mot(sequence_path / dataset.tracking_results.parsing.default_gt_path.value)
-        frames_eval=draw.evaluate_local_assa_and_visualise(gt_data, pr_data, frames_seq,gt_data.frame_IDs(),info.fps,visual_evaluation_threshold)
-        print(tracker, frames_eval.write_imgs(results_path / tracker / "Frames", image_filename_digits_count, info.imgs_ext), frames_results.write_vid(results_path / tracker, info))
+    print(dataset.vids_to_2x2(pathlib.Path("C:/Users/annaa/Desktop/ffmpeg-master-latest-win64-gpl"), [results_path / tracker / f"{sequence}_x265.mp4" for tracker in trackers], results_path/f"{sequence}_2x2.mp4").returncode == 0)

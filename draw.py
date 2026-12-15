@@ -164,9 +164,8 @@ writer: dataset.sequence_writer,annotated_frames: set[int], history_size:int,thr
 
             if (prev_gt_to_pr is not None) and (next_gt_to_pr is not None):
                 prev_pr_entry = pr_entries[prev_gt_to_pr]
-                next_pr_entry = pr_entries[next_gt_to_pr]
 
-                if prev_pr_entry.reference.trackID == next_pr_entry.reference.trackID:
+                if prev_pr_entry.reference.trackID == pr_entries[next_gt_to_pr].reference.trackID:
                     pr_ref = dataset.tracking_entry.entry_reference(gt_ref.frameID, prev_pr_entry.reference.trackID)
                     pr_entry = pr_entries.get(pr_ref)
 
@@ -175,37 +174,20 @@ writer: dataset.sequence_writer,annotated_frames: set[int], history_size:int,thr
                         next_pr_ref = next_pr_references.get(pr_ref)
 
                         if (prev_pr_ref is not None) and (next_pr_ref is not None) and (prev_pr_ref.trackID == next_pr_ref.trackID):
-                            box = pr_entry.box
-                            color = score_to_bgr(dataset.linear_interpolation(float(numpy.mean([scores_GT[prev_gt_ref], scores_PR[prev_pr_ref]])), float(numpy.mean([scores_GT[next_gt_ref], scores_PR[next_pr_ref]])), prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID))
-                            text = (str(gt_ref.trackID), str(pr_ref.trackID))
-
-                            drawings_tp[gt_ref.frameID].append((box, text, color))
-
-                            draw_bounding_box(frame_index, box, score_outline_colour, score_outline_thickness)
-                            draw_bounding_box(frame_index, box, color, score_thickness)
-                            draw_textlines_center(frame_index, box, text, score_text_scale, score_outline_colour, score_outline_thickness)
-                            draw_textlines_center(frame_index, box, text, score_text_scale, color, score_thickness)
+                            drawings_tp[gt_ref.frameID].append((
+                                pr_entry.box,
+                                (str(gt_ref.trackID), str(pr_ref.trackID)),
+                                score_to_bgr(dataset.linear_interpolation(float(numpy.mean([scores_GT[prev_gt_ref], scores_PR[prev_pr_ref]])), float(numpy.mean([scores_GT[next_gt_ref], scores_PR[next_pr_ref]])), prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID))
+                                ))
 
                             true_positive = True
 
             if not true_positive:
-                prev_entry = gt_entries[prev_gt_ref]
-                next_entry = gt_entries[next_gt_ref]
-
-                box = prev_entry.box.linear_interpolation(next_entry.box, prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID)
-
-                color = score_to_bgr(dataset.linear_interpolation(
-                                    scores_GT[prev_gt_ref],
-                                    scores_GT[next_gt_ref],
-                                    prev_gt_ref.frameID,
-                                    next_gt_ref.frameID,
-                                    gt_ref.frameID))
-
-                drawings_fn[gt_ref.frameID].append((box, str(gt_ref.trackID), color))
-
-                text = str(gt_ref.trackID)
-                draw_text_center_cross(frame_index, box, text, score_text_scale, score_outline_colour, score_outline_thickness)
-                draw_text_center_cross(frame_index, box, text, score_text_scale, score_to_bgr(dataset.linear_interpolation(scores_GT[prev_gt_ref], scores_GT[next_gt_ref], prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID)), score_thickness)
+                drawings_fn[gt_ref.frameID].append((
+                    gt_entries[prev_gt_ref].box.linear_interpolation(gt_entries[next_gt_ref].box, prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID),
+                    str(gt_ref.trackID),
+                    score_to_bgr(dataset.linear_interpolation(scores_GT[prev_gt_ref], scores_GT[next_gt_ref], prev_gt_ref.frameID, next_gt_ref.frameID, gt_ref.frameID))
+                    ))
 
     for pr_ref, pr_entry in pr_entries.items():
         prev_ref = previous_pr_references.get(pr_ref)
@@ -228,13 +210,11 @@ writer: dataset.sequence_writer,annotated_frames: set[int], history_size:int,thr
             score = 0.0
 
         if is_false_positive:
-            drawings_fp[pr_ref.frameID].append((pr_entry.box, str(pr_ref.trackID), score_to_bgr(score)))
-
-            frame_index = frames.frames[pr_entry.reference.frameID - 1]
-            box = pr_entry.box
-            text = str(pr_ref.trackID)
-            draw_text_center_X(frame_index, box, text, score_text_scale, score_outline_colour, score_outline_thickness)
-            draw_text_center_X(frame_index, box, text, score_text_scale, score_to_bgr(score), score_thickness)
+            drawings_fp[pr_entry.reference.frameID].append((
+                pr_entry.box,
+                str(pr_ref.trackID),
+                score_to_bgr(score)
+                ))
 
     for frame_id in range(1, int(reader.seq_info.frames_cnt) + 1):
         frame = reader.read()
@@ -242,17 +222,17 @@ writer: dataset.sequence_writer,annotated_frames: set[int], history_size:int,thr
         if frame is None:
             raise RuntimeError(f"Read failed frame: {frame_id}")
 
-        for box, text, color in drawings_tp.get(frame_id, ()):
+        for box, text, color in drawings_tp.get(frame_id, list[drawing_info]()):
             draw_bounding_box(frame, box, score_outline_colour, score_outline_thickness)
             draw_bounding_box(frame,box,color, score_thickness)
             draw_textlines_center(frame,box,text,score_text_scale, score_outline_colour,score_outline_thickness)
             draw_textlines_center(frame, box,text,score_text_scale, color, score_thickness)
 
-        for box, text, color in drawings_fn.get(frame_id, ()):
+        for box, text, color in drawings_fn.get(frame_id, list[drawing_info]()):
             draw_text_center_cross( frame,box, text,score_text_scale, score_outline_colour,score_outline_thickness )
             draw_text_center_cross(frame,box, text, score_text_scale, color,  score_thickness)
 
-        for box, text, color in drawings_fp.get(frame_id, ()):
+        for box, text, color in drawings_fp.get(frame_id, list[drawing_info]()):
             draw_text_center_X( frame, box, text, score_text_scale,score_outline_colour, score_outline_thickness )
             draw_text_center_X(frame, box, text, score_text_scale,color,score_thickness)
 
