@@ -76,7 +76,7 @@ frame_id, track_id, x, y, width, height, confidence, -1, -1, -1
 </table>
 
 ## Sparse annotations used
-Temporal continuity is assumed between consecutive annotations of the same object, with intermediate gaps treated as unannotated frames rather than object disappearances.
+**Temporal continuity** is assumed between consecutive annotations of the same object, with intermediate gaps treated as unannotated frames rather than object disappearances.
 
 ## [`Example: Quick Start`](example.py)
 - The script does not have a command-line interface. Before running it, prepare the dataset and tracker results, then adjust the dataset paths, split, and sequence selection.
