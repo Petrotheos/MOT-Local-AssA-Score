@@ -4,7 +4,9 @@ This software was developed as part of an undergraduate thesis ([University](htt
 ## [`Evaluation`](evaluation.py)
 Computes **Local AssA** scores for individual ground-truth and predicted tracks within a **causal**, configurable **trailing history window** ending at the current frame. Unlike HOTA's AssA, which considers associations across the evaluated sequence, Local AssA restricts their temporal scope to recent observations.
 
-This formulation captures how association quality evolves over time, highlighting identity inconsistencies, deterioration, and subsequent recovery. For a history window of \(H\) frames, the score at frame \(t\) considers: $$ W_t = [t - H + 1, \ t] $$
+This formulation captures how association quality evolves over time, highlighting identity inconsistencies, deterioration, and subsequent recovery. For a history window of $H$ frames, the score at frame $t$ considers:
+
+$$W_t = [t - H + 1, \ t]$$
 
 ### Interpretation and limitations
 - Local AssA complements rather than replaces HOTA's AssA. Because older observations eventually leave the trailing window, local association scores may recover even when a sequence-wide identity inconsistency persists. The history-window size determines the temporal scale of analysis.
@@ -20,19 +22,19 @@ This formulation captures how association quality evolves over time, highlightin
 - Displays matched identities, false negatives, false positives, and color-coded Local AssA scores.
 - For sparse annotations, bounding-box positions, dimensions, and displayed scores may be interpolated between surrounding annotations. Consequently, the visualisation is not strictly causal, and interpolated scores are estimates rather than independently evaluated Local AssA values.
 
-<table align="center">
+<table align="center" border="0">
 <tr>
 
-<td valign="top">
+<td>
 <table>
-<tr>    <th align="center">Frame evaluation</th>   <th align="center">Shape</th>  <th align="center"><div align="center">Identities</div></th>                  </tr>
-<tr>    <td align="center">True positive</td>      <td align="center">□</td>      <td align="center">Ground-truth & Predicted</td>    </tr>
-<tr>    <td align="center">False negative</td>     <td align="center">+</td>      <td align="center">Ground-truth</td>                </tr>
-<tr>    <td align="center">False positive</td>     <td align="center">X</td>      <td align="center">Predicted</td>                   </tr>
+<tr>    <th align="center">Frame evaluation</th>   <th align="center">Shape</th>  <th align="center"><div align="center">Identities</div></th>  </tr>
+<tr>    <td align="center">True positive</td>      <td align="center">□</td>      <td align="center">Ground-truth & Predicted</td>              </tr>
+<tr>    <td align="center">False negative</td>     <td align="center">+</td>      <td align="center">Ground-truth</td>                          </tr>
+<tr>    <td align="center">False positive</td>     <td align="center">X</td>      <td align="center">Predicted</td>                             </tr>
 </table>
 </td>
 
-<td valign="top">
+<td>
 <table>
 <tr>    <th align="center">Temporal evaluation</th>    <th align="center"><div align="center">Color</div></th>  </tr>
 <tr>    <td align="center">Low</td>                    <td align="center">🔴</td>                               </tr>
@@ -50,33 +52,24 @@ Analyses agreement and disagreement across trackers at the object and frame leve
 ## [`Data I/O and handling`](dataset.py)
 Supports [MOTChallenge](https://www.codabench.org/competitions/10050/) and [PersonPath22](https://github.com/amazon-science/tracking-dataset) data formats, including ground-truth annotations, tracker predictions, sequence I/O, sparse annotations handling, and format conversion.
 
-<table>
-<tr>
+### MOTChallenge format
+<table align="center" border="0">
+<tr align="center">
 
-<td valign="center"><pre>
-<b>MOTChallenge format</b>
-● Dataset structure
-● Tracker output
+<td><pre>
+MOT_Dataset/split/MOT_Dataset-Sequence/
+[img1/*.jpg] [gt/gt.txt] [seqinfo.ini]
 </pre></td>
 
-<td valign="top"><pre>
-datasets/PersonPath22/train/PersonPath22-00023/
-                            ├── img1/
-                            ├── gt/gt.txt
-                            └── seqinfo.ini
-</pre></td>
-
-<td valign="top"><pre>
-[PersonPath22-00023.txt]
-frame_id, track_id,
-x, y, width, height,
-confidence, ...
+<td><pre>
+[MOT_Dataset-Sequence.txt]
+frame_id, track_id, x, y, width, height, confidence, -1, -1, -1
 </pre></td>
 
 </tr>
 </table>
 
-## Sparse annotations assumption
+## Sparse annotations used
 Temporal continuity is assumed between consecutive annotations of the same object, with intermediate gaps treated as unannotated frames rather than object disappearances.
 
 ## [`Example: Quick Start`](example.py)
