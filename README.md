@@ -43,7 +43,7 @@ $$W_t = [t - H + 1, \ t]$$
 </tr>
 </table>
 
-For **sparse annotations**, bounding-box positions, dimensions, and displayed scores may be interpolated between surrounding annotations. Consequently, the visualisation is not strictly causal, leading to estimated values.
+For **sparse annotations**, bounding-box positions, dimensions, and displayed scores may be interpolated between surrounding annotations. This may incorporate future observations, making the visualisation not strictly causal, while interpolated values represent estimates rather than independently evaluated measurements.
 
 ## [`Multi-tracker comparison`](comparison.py)
 Analyses agreement and disagreement across trackers at the object and frame levels, identifying significant tracks, frames, associated temporal intervals, and peaks of agreement or disagreement to support qualitative analysis.
@@ -59,7 +59,6 @@ The comparison functions print ranked samples and temporal intervals based on Lo
 ## [`Data I/O and handling`](dataset.py)
 Supports [MOTChallenge](https://www.codabench.org/competitions/10050/) and [PersonPath22](https://github.com/amazon-science/tracking-dataset) data formats, including ground-truth annotations, tracker predictions, sequence I/O, sparse annotations handling, and format conversion.
 
-### MOTChallenge format
 <table align="center" border="0">
 <tr align="center">
 
