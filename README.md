@@ -1,157 +1,111 @@
-# MOT Local AssA Score
+# Local association accuracy score for multi-object tracking (MOT)
+This software was developed as part of an undergraduate thesis ([University](http://ir.lib.uth.gr/xmlui/handle/11615/89861) | [Handle.net](http://hdl.handle.net/11615/89861)). It introduces an **object-level**, **temporally localised** measure inspired by [HOTA](https://doi.org/10.1007/s11263-020-01375-2)'s AssA, enabling the **analysis of association consistency as it evolves over time**.
 
-> [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-This is research software accompanying a **BSc thesis** ([Direct](http://ir.lib.uth.gr/xmlui/handle/11615/89861), [Persistent](http://hdl.handle.net/11615/89861)).
+## [`Evaluation`](evaluation.py)
+Computes **Local AssA** scores for individual ground-truth and predicted tracks within a **causal**, configurable **trailing history window** ending at the current frame. Unlike HOTA's AssA, which considers associations across the evaluated sequence, Local AssA restricts their temporal scope to recent observations.
 
-***
-<a href="experiment/PersonPath22/PersonPath22-00023_2x2_x265 (H.265_AMD Q35).mp4">
+This formulation captures how association quality evolves over time, highlighting identity inconsistencies, deterioration, and subsequent recovery. For a history window of \(H\) frames, the score at frame \(t\) considers: $$ W_t = [t - H + 1, \ t] $$
+
+### Interpretation and limitations
+- Local AssA complements rather than replaces HOTA's AssA. Because older observations eventually leave the trailing window, local association scores may recover even when a sequence-wide identity inconsistency persists. The history-window size determines the temporal scale of analysis.
+- Its causal formulation makes it potentially suitable for incremental **online** evaluation when ground-truth annotations are available. However, the current implementation computes scores offline and does not yet support incremental evaluation.
+
+## [`Visualisation`](draw.py)
+<a href="experiment/PersonPath22/PersonPath22-00023_2x2_H.265_AMD_Q35.mp4">
   <img src="experiment/PersonPath22/PersonPath22-00023_2x2_x265_019.jpg"
-       alt="Local AssA evaluation comparison"
-       align="right"
-       style="margin-left: 20px;"
-       width="45%">
+       alt="Local AssA tracker comparison"
+       align="right" width="25%" style="margin-left: 20px;margin-bottom: 20px;">
 </a>
 
-Object-level and time-local association analysis for **multi-object tracking (MOT)**. This repository implements a local variant of association accuracy inspired by the association component of HOTA. Instead of reducing an entire sequence to one score, it assigns scores to individual ground-truth and predicted tracks at each annotated frame over a configurable history window.
+- Displays matched identities, false negatives, false positives, and color-coded Local AssA scores.
+- For sparse annotations, bounding-box positions, dimensions, and displayed scores may be interpolated between surrounding annotations. Consequently, the visualisation is not strictly causal, and interpolated scores are estimates rather than independently evaluated Local AssA values.
 
-## Repository contents
-| File | Purpose |
-|---|---|
-| `dataset.py` | converts selected MOT data to COCO-style JSON and exports annotated images/videos. reads MOTChallenge-format results and PersonPath22 annotations. handles sparse annotations.
-Annotations sparsity handling routines, assuming gaps are missing annotated frames and not object disappearances.
-MOT/PersonPath22 I/O, sequence metadata, sparse-annotation handling, conversion and video utilities |
-| `evaluation.py` | matches ground truth and predictions with IoU and Hungarian assignment. averages local association scores over IoU thresholds `0.05, 0.10, ..., 0.95`. IoU matching and local AssA computation |
-| `draw.py` | visualizes true positives, false negatives, false positives, IDs, and score values. Color-coded visualization of tracking results and local scores |
-| `comparison.py` | finds frames, tracks, and intervals where multiple trackers agree or disagree. Multi-tracker agreement/disagreement analysis and peak-interval detection |
-| `example.py` | End-to-end PersonPath22 example |
+<table align="center">
+<tr>
 
-## Diagram
-**MOT ground truth + tracker results**
-→ Rolling history window
-→ Local GT/PR association scores
-→ Visualization and tracker comparison
+<td valign="top">
+<table>
+<tr>    <th align="center">Frame evaluation</th>   <th align="center">Shape</th>  <th align="center"><div align="center">Identities</div></th>                  </tr>
+<tr>    <td align="center">True positive</td>      <td align="center">□</td>      <td align="center">Ground-truth & Predicted</td>    </tr>
+<tr>    <td align="center">False negative</td>     <td align="center">+</td>      <td align="center">Ground-truth</td>                </tr>
+<tr>    <td align="center">False positive</td>     <td align="center">X</td>      <td align="center">Predicted</td>                   </tr>
+</table>
+</td>
 
-## Method overview
-For each annotated frame and object, detections are matched by IoU using one-to-one Hungarian assignment. Within a rolling history window, the dominant local correspondence is identified and an association IoU-style score is calculated from locally correct and incorrect identity associations. Scores are computed independently for ground-truth and predicted tracks, then averaged over 19 IoU thresholds from 0.05 to 0.95.
+<td valign="top">
+<table>
+<tr>    <th align="center">Temporal evaluation</th>    <th align="center"><div align="center">Color</div></th>  </tr>
+<tr>    <td align="center">Low</td>                    <td align="center">🔴</td>                               </tr>
+<tr>    <td align="center">Medium</td>                 <td align="center">🟡</td>                               </tr>
+<tr>    <td align="center">High</td>                   <td align="center">🟢</td>                               </tr>
+</table>
+</td>
 
-The history window can be specified in frames. In the thesis experiments it was set to approximately one second of video. The visualization example uses an IoU threshold of `0.5` for displaying matches.
+</tr>
+</table>
 
-## Requirements
-- Python 3.10 or newer
-- NumPy
-- SciPy
-- OpenCV
-- FFmpeg, optional, for video composition/transcoding
+## [`Multi-tracker comparison`](comparison.py)
+Analyses agreement and disagreement across trackers at the object and frame levels, identifying significant tracks, frames, associated temporal intervals, and peaks of agreement or disagreement to support qualitative analysis.
 
-Install the Python dependencies:
-```bash
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell
-# .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
+## [`Data I/O and handling`](dataset.py)
+Supports [MOTChallenge](https://www.codabench.org/competitions/10050/) and [PersonPath22](https://github.com/amazon-science/tracking-dataset) data formats, including ground-truth annotations, tracker predictions, sequence I/O, sparse annotations handling, and format conversion.
 
-## Data layout
-The example expects an MOTChallenge-style sequence:
-```text
-datasets/
-└── PersonPath22/
-    └── train/
-        └── PersonPath22-00023/
-            ├── img1/
-            ├── gt/gt.txt
-            └── seqinfo.ini
-```
+<table>
+<tr>
 
-Tracker outputs are MOT text files with one row per detection:
-```text
-frame_id, track_id, x, y, width, height, confidence, ...
-```
-Datasets, model weights, and tracker outputs are **not included**. Obtain them from their original providers and follow their licenses and terms.
+<td valign="center"><pre>
+<b>MOTChallenge format</b>
+● Dataset structure
+● Tracker output
+</pre></td>
 
-## Quick start
-1. Place the five Python modules in the repository root.
-2. Install `requirements.txt`.
-3. Edit the paths, sequence ID, tracker folders, and FFmpeg path in `example.py`.
-4. Run:
+<td valign="top"><pre>
+datasets/PersonPath22/train/PersonPath22-00023/
+                            ├── img1/
+                            ├── gt/gt.txt
+                            └── seqinfo.ini
+</pre></td>
+
+<td valign="top"><pre>
+[PersonPath22-00023.txt]
+frame_id, track_id,
+x, y, width, height,
+confidence, ...
+</pre></td>
+
+</tr>
+</table>
+
+## Sparse annotations assumption
+Temporal continuity is assumed between consecutive annotations of the same object, with intermediate gaps treated as unannotated frames rather than object disappearances.
+
+## [`Example: Quick Start`](example.py)
+- The script does not have a command-line interface. Before running it, prepare the dataset and tracker results, then adjust the dataset paths, split, and sequence selection.
+- It performs annotation conversion, generates tracking and Local AssA visualizations, creates a comparison video, and produces agreement/disagreement reports.
+- Tracker directories are discovered automatically under the configured results path.
 
 ```bash
 python example.py
 ```
 
-The example prepares the PersonPath22 sequence, draws results, creates local-score visualizations, and prints agreement/disagreement samples and intervals.
+## [`Requirements`](requirements.txt)
+- [**Python 3.11+**](https://www.python.org/downloads/release/python-31118/), NumPy, SciPy, and OpenCV.
+- [**FFmpeg**](https://www.ffmpeg.org/) for optional video conversion and composition. Codec availability, including H.265 support, depends on the installed FFmpeg build.
 
-## Minimal evaluation example
-```python
-import dataset
-import evaluation
-
-truth = dataset.tracking_results()
-truth.read_mot("path/to/sequence/gt/gt.txt")
-
-prediction = dataset.tracking_results()
-prediction.read_mot("path/to/tracker/sequence.txt")
-
-annotated_frames = truth.frame_IDs()
-history_frames = 24  # about one second for a 24 FPS sequence
-
-scores_gt, scores_pr = evaluation.evaluate_local_assa_thresholds(
-    truth,
-    prediction.correct_entries(annotated_frames),
-    annotated_frames,
-    history_frames,
-)
+### Python dependencies
+```bash
+pip install -r requirements.txt
 ```
 
-`pathlib.Path` objects may be required by some I/O methods in the current implementation.
+## [`Thesis experimental results`](experiment/)
+Comparison of four trackers: **ByteTrack, Hybrid-SORT, Hybrid-SORT-Re-ID, and TrackTrack**
+- [**TrackEval**](https://github.com/JonathonLuiten/TrackEval): MOT20 test set and PersonPath22 sequence 00023.
+- **Local AssA**: Visualisations and multi-tracker agreement/disagreement analysis on the latter sequence.
 
-## Visualization legend
-- Outlined box with two IDs: matched ground-truth/predicted pair;
-- `+`: False negative ground-truth object;
-- `X`: False positive prediction;
-- Red → Yellow → Green: Local association score from 0 to 1.
+## Reproducibility and limitations
+- For reproducibility, document the dataset version and split, tracker configurations, annotation sparsity, frame rate, history-window size, IoU thresholds, and dependency versions.
+- The repository provides research-oriented software rather than a fully packaged application.
+- Automated testing and fully automated workflows are not currently provided.
 
-Add one or two short, compressed GIFs or MP4 clips under `docs/media/` and embed them here. Use only footage and annotations you are permitted to redistribute. Avoid committing full datasets, long videos, or model weights.
-
-## Important implementation notes
-- `example.py` currently contains Windows-specific FFmpeg paths.
-- `dataset.gt_file_link()` and the FFmpeg helpers are currently Windows-specific.
-- Dataset preparation is not automatic. Paths in `example.py` must be adapted locally.
-- The current codebase does not yet include automated tests or continuous integration.
-
-## Reproducibility
-For a reproducible release, record:
-- exact Python and dependency versions;
-- dataset version/split and annotation type;
-- tracker commit hashes and configuration files;
-- sequence FPS and history-window size;
-- IoU thresholds and visualization threshold;
-- FFmpeg version, if videos are produced.
-
-## Citation
-If you use this software, cite it using the metadata in [`CITATION.cff`](CITATION.cff). GitHub will expose this through **Cite this repository**. For an archival citation, create a versioned GitHub release and archive it with Zenodo, then add the DOI to `CITATION.cff`.
-
-## License
-Source code is licensed under the [Apache License 2.0](LICENSE). Dataset files, model weights, thesis content, videos, and third-party material remain subject to their own licenses.
-
-The source code in this repository is licensed under the
-[Apache License 2.0](LICENSE).
-
-The accompanying thesis is hosted and distributed separately by the
-University of Thessaly Institutional Repository. Its inclusion by reference does not place the thesis under the Apache License 2.0.
-
-The thesis remains subject to the rights and access terms stated by the
-University of Thessaly Institutional Repository.
-
-Datasets, benchmark annotations, tracker outputs, pretrained weights, and
-third-party images or videos are subject to their respective owners' terms
-and are not covered by this repository's Apache License 2.0.
-
-Demonstration media are provided for documentation purposes. Underlying
-dataset frames remain subject to the original dataset license and terms.
-
-## Contributing
-Bug reports and focused pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+***
+**[Citation](CITATION.cff) | [License](LICENSE) | [Notice](NOTICE) | [Contributing](CONTRIBUTING.md)**

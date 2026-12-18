@@ -173,12 +173,12 @@ class sequence_writer:
     frame_id:int = dataclasses.field(default_factory=int)
     writer:cv2.VideoWriter| None =None
 
-    def __init__(self, folder_path: pathlib.Path, seq_info: sequence_info,digits_count=6, extension=".jpg"):
+    def __init__(self, folder_path: pathlib.Path, seq_info: sequence_info,image_digits_count=-1, image_extension=".jpg"):
         self.path_images = folder_path /f"{seq_info.name}_images"
         os.makedirs(self.path_images, exist_ok=True)
 
-        self.digits=digits_count
-        self.extension=extension
+        self.digits=image_digits_count
+        self.extension=image_extension
         self.frame_id = 0
 
         os.makedirs(folder_path, exist_ok=True)
@@ -187,10 +187,10 @@ class sequence_writer:
         if not self.writer.isOpened():
             raise RuntimeError(f"Cannot create video: {folder_path}")
 
-    def write(self, frame:cv2.typing.MatLike, image=False):
+    def write(self, frame:cv2.typing.MatLike):
         self.writer.write(frame)
         self.frame_id += 1
-        return cv2.imwrite(self.path_images/ f"{self.frame_id:0{self.digits}d}{self.extension}", frame) if image else True
+        return cv2.imwrite(self.path_images/ f"{self.frame_id:0{self.digits}d}{self.extension}", frame) if self.digits>0 else True
 
     def close(self):
         if self.writer is not None:
@@ -201,86 +201,12 @@ class sequence_writer:
         self.close()
 
 
-@dataclasses.dataclass
-class sequence_frames:
-    """Represents a sequence of frames."""
-
-    frames:list[cv2.typing.MatLike]= dataclasses.field(default_factory=list)
-
-    def read(self, path: pathlib.Path):
-        """
-        Parameters
-        ----------
-        Path : Video file or folder with images
-
-        Returns
-        -------
-        Loaded video information : SequenceInformation
-        """
-
-        file = video_capture_format(next(path.iterdir())) if path.is_dir() else path
-        extension = file.suffix
-        capture = cv2.VideoCapture(file)
-        seq_info = sequence_info()
-
-        if capture.isOpened():
-            capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
-            ret = True
-
-            while ret == True:
-                ret, frame = capture.read()
-
-                if ret == True:
-                    self.frames.append(frame)
-                    seq_info.frames_cnt += 1
-
-            seq_info.name = path.name
-            seq_info.imgs_folder = path.parent.name
-            seq_info.imgs_ext = extension
-            seq_info.fps = float(capture.get(cv2.CAP_PROP_FPS))
-            seq_info.width = int(float(capture.get(cv2.CAP_PROP_FRAME_WIDTH)))
-            seq_info.height = int(float(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
-
-            capture.release()
-
-        return seq_info
-
-    def write_vid(self, folder_path: pathlib.Path, info: sequence_info):
-        count = 0
-
-        if len(self.frames) == info.frames_cnt:
-            os.makedirs(folder_path, exist_ok=True)
-            video = cv2.VideoWriter(folder_path / f"{info.name}.mp4", cv2.VideoWriter.fourcc(*"mp4v"), info.fps, (info.width, info.height))
-
-            if video.isOpened():
-                for frame in self.frames:
-                    video.write(frame)
-                    count += 1
-
-                video.release()
-
-        return count
-
-    def write_imgs(self, folder_path: pathlib.Path, digits_count: int, extension: str):
-        os.makedirs(folder_path, exist_ok=True)
-        i = 0
-        ret = True
-
-        while (i < len(self.frames)) and (ret == True):
-            ret = cv2.imwrite(folder_path / f"{(i+1):{digits_count:02d}d}{extension}", self.frames[i])
-
-            if ret == True:
-                i += 1
-
-        return i
+def vids_to_2x2(ffmpeg_folder: pathlib.Path, file_paths: list[pathlib.Path], output_path: pathlib.Path):
+    return subprocess.run(((ffmpeg_folder / "bin" / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")).as_posix(), "-i", file_paths[0].as_posix(), "-i", file_paths[1].as_posix(), "-i", file_paths[2].as_posix(), "-i", file_paths[3].as_posix(), "-filter_complex", "[0:v][1:v]hstack=inputs=2[top]; [2:v][3:v]hstack=inputs=2[bottom]; [top][bottom]vstack=inputs=2", "-c:v", "libx264", "-crf", "18", "-preset" "slow", output_path.as_posix()), capture_output=True, text=True)
 
 
-def vids_to_2x2(ffmpeg_path: pathlib.Path, file_paths: list[pathlib.Path], output_path: pathlib.Path):
-    return subprocess.run(((ffmpeg_path / "bin/ffmpeg.exe").as_posix(), "-i", file_paths[0].as_posix(), "-i", file_paths[1].as_posix(), "-i", file_paths[2].as_posix(), "-i", file_paths[3].as_posix(), "-filter_complex", "[0:v][1:v]hstack=inputs=2[top]; [2:v][3:v]hstack=inputs=2[bottom]; [top][bottom]vstack=inputs=2", "-c:v", "libx265", "-crf", "18", "-preset" "slow", output_path.as_posix()), capture_output=True, text=True)
-
-
-def vid_to_x265(ffmpeg_path: pathlib.Path, file_path: pathlib.Path):
-    return subprocess.run(((ffmpeg_path / "bin/ffmpeg.exe").as_posix(), "-i", file_path.as_posix(), "-vf", "pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2':x='(ow-iw)/2':y='(oh-ih)/2':color=black", "-c:v", "libx265", "-crf", "28", "-c:a", "copy", file_path.with_name(f"{file_path.stem}_x265.mp4").as_posix()), capture_output=True, text=True)
+def vid_to_x265(ffmpeg_folder: pathlib.Path, file_path: pathlib.Path):
+    return subprocess.run(((ffmpeg_folder / "bin" / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")).as_posix(), "-i", file_path.as_posix(), "-vf", "pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2':x='(ow-iw)/2':y='(oh-ih)/2':color=black", "-c:v", "libx265", "-crf", "28", "-c:a", "copy", file_path.with_name(f"{file_path.stem}_x265.mp4").as_posix()), capture_output=True, text=True)
 
 
 def linear_interpolation(x1: float, x2: float, t1: int, t2: int, t: int):
@@ -440,7 +366,7 @@ class tracking_results:
         return references[0], references[1]
 
 
-def annotations_mot_to_coco(datasets_dir: pathlib.Path, dataset: str, splits: typing.Iterable[str] = ["train", "test", "train_half", "val_half"], sequences_map: str = "seqmap.txt", image_filename_format: str = "06d", half_video=True, create_splitted_ann=True, create_splitted_det=True, prepend_dataset_and_split=False):
+def annotations_MOT_to_COCO(datasets_dir: pathlib.Path, dataset: str, splits: typing.Iterable[str] = ["train", "test", "train_half", "val_half"], sequences_map: str = "seqmap.txt", image_filename_format: str = "06d", half_video=True, create_splitted_ann=True, create_splitted_det=True, prepend_dataset_and_split=False):
     out_path = datasets_dir / dataset / "annotations"
     os.makedirs(out_path, exist_ok=True)
 
@@ -536,4 +462,4 @@ def annotations_mot_to_coco(datasets_dir: pathlib.Path, dataset: str, splits: ty
 
 def gt_file_link(results_path: pathlib.Path, sequence_folder_path: pathlib.Path):
     os.makedirs(results_path, exist_ok=True)
-    return subprocess.run(("cmd.exe", "/c", "mklink", (results_path / (sequence_folder_path.name + ".txt")).absolute().as_posix().replace("/", "\\"), (sequence_folder_path / tracking_results.parsing.default_ground_truth_folder_path.value).absolute().as_posix().replace("/", "\\")), capture_output=True, text=True)
+    (results_path / (sequence_folder_path.name + ".txt")).symlink_to(sequence_folder_path / tracking_results.parsing.default_gt_path.value)

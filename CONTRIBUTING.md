@@ -1,19 +1,21 @@
 # Contributing
-Thank you for considering a contribution.
+Contributions, bug reports, and suggestions are welcome.
 
-## Before opening a pull request
-1. Open an issue describing the bug or proposed change.
-2. Keep changes focused and avoid adding datasets, model weights, or large videos.
-3. Preserve MOTChallenge coordinate and file-format conventions.
-4. Add or update tests when changing matching, history-window, or score logic.
-5. Run a syntax check before submitting:
+## Guidelines
+1. Open an issue before proposing significant changes.
+2. Follow the existing Python coding conventions.
+3. Preserve MOTChallenge data-format conventions.
+4. Add or update tests when modifying matching or Local AssA calculations.
+5. Do not include datasets, pretrained weights, or copyrighted videos.
 
-```bash
-python -m compileall dataset.py evaluation.py draw.py comparison.py example.py
-```
+## Bug Reports
+Please include:
+- Python and OpenCV versions
+- Operating system
+- Dataset and sequence
+- Steps to reproduce
+- Expected and actual behavior
+- Error traceback, if available
 
-## Bug reports
-Include the operating system, Python version, dependency versions, dataset/sequence, history-window size, IoU threshold, a minimal input excerpt, expected behavior, and the full traceback.
-
-## Licensing
-By submitting a contribution, you agree that it may be distributed under the Apache License 2.0. Do not submit material you do not have permission to redistribute.
+## License
+Contributions are submitted under the Apache License 2.0.

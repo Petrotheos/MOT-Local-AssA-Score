@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "MOT Local AssA Score"
-abstract: "Object-level and time-local association accuracy analysis and visualization for multi-object tracking results."
+abstract: "Object-level, temporally localised association evaluation for multi-object tracking (MOT)"
 authors:
   - family-names: "Theodoridis"
     given-names: "Petros"

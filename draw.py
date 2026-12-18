@@ -99,7 +99,7 @@ def score_to_bgr(score: float) -> cv2.typing.Scalar:
     return (0.0, round(510.0 * score), 255.0) if score < 0.5 else (0.0, 255.0, round(510.0 * (1.0 - score)))
 
 
-def visualise_tracking_results(results: dataset.tracking_results, reader: dataset.sequence_reader, writer: dataset.sequence_writer, gt_sparsity_fill: bool = False):
+def visualise_tracking_results(results: dataset.tracking_results, reader: dataset.sequence_reader, writer: dataset.sequence_writer, gt_sparsity_fill: bool):
     """Parameters
     -
     gt_sparsity_fill : Assumes gaps are non annotated frames, not disappearances."""
@@ -128,7 +128,7 @@ def visualise_tracking_results(results: dataset.tracking_results, reader: datase
             draw_textlines_center(frame, entry.box, text, score_text_scale, score_outline_colour, score_outline_thickness)
             draw_textlines_center(frame, entry.box, text, score_text_scale, score_to_bgr(1.0), score_thickness)
 
-        if writer.write(frame, False) is False:
+        if writer.write(frame) is False:
             raise RuntimeError(f"Write failed at frame: {frame_id}")
 
 
@@ -236,5 +236,5 @@ writer: dataset.sequence_writer,annotated_frames: set[int], history_size:int,thr
             draw_text_center_X( frame, box, text, score_text_scale,score_outline_colour, score_outline_thickness )
             draw_text_center_X(frame, box, text, score_text_scale,color,score_thickness)
 
-        if writer.write(frame, False) is False:
+        if writer.write(frame) is False:
             raise RuntimeError(f"Failed writing frame: {frame_id}")
