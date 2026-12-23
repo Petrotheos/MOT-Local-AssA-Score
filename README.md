@@ -4,11 +4,9 @@ This software was developed as part of an undergraduate thesis ([University](htt
 ## [`Evaluation`](evaluation.py)
 Computes **Local AssA** scores for individual ground-truth and predicted tracks within a **causal**, configurable **trailing history-window** ending at the current frame. Unlike HOTA's AssA, which considers associations across the evaluated sequence, Local AssA restricts their temporal scope to recent observations.
 
-This formulation captures how association quality evolves over time, highlighting identity inconsistencies, deterioration, and subsequent recovery. For a history window of $H$ frames, the score at frame $t$ considers:.
+This formulation captures how association quality evolves over time, highlighting identity inconsistencies, deterioration, and subsequent recovery. For a history window of $H$ frames, the score at frame $t$ considers:
 
-$$
-W_t = [t - H + 1, \ t]
-$$
+$$W_t = [t - H + 1, \ t]$$
 
 ### Interpretation and limitations
 - Local AssA complements rather than replaces HOTA's AssA. Because older observations eventually leave the trailing window, local association scores may recover even when a sequence-wide identity inconsistency persists. The **history-window size** determines the temporal scale of analysis.
